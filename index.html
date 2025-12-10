@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Classic Brick Breaker game built with HTML5 Canvas">
+    <title>Brick Breaker - Classic Arcade Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<!--
+    BRICK BREAKER GAME
+    ==================
+    
+    File Structure:
+    /brick-breaker/
+    ├─ index.html       (this file - main HTML structure)
+    ├─ style.css        (modern responsive styling)
+    ├─ script.js        (complete game logic)
+    └─ assets/
+       ├─ hit.mp3       (paddle/wall bounce sound)
+       ├─ brick_break.mp3 (brick destruction sound)
+       ├─ lose.mp3      (life lost sound)
+       └─ bounce.mp3    (general bounce sound)
+    
+    HOW TO RUN:
+    1. Simply open index.html in a modern web browser (Chrome, Firefox, Safari, Edge)
+    2. No server required - runs completely offline
+    3. Works on desktop and mobile devices
+    
+    BROWSER COMPATIBILITY:
+    - Chrome 60+, Firefox 55+, Safari 11+, Edge 79+
+    - Requires HTML5 Canvas and Web Audio API support
+    
+    HOW TO CHANGE ASSETS:
+    - Replace audio files in assets/ folder with your own .mp3 files
+    - Keep the same filenames or update paths in script.js
+    - See script.js for tunable game constants (speed, difficulty, etc.)
+-->
+<body>
+    <!-- Start Screen -->
+    <div id="startScreen" class="screen active">
+        <div class="screen-content">
+            <h1 class="game-title">
+                <span class="title-brick">BRICK</span>
+                <span class="title-breaker">BREAKER</span>
+            </h1>
+            <p class="subtitle">Classic Arcade Action</p>
+            
+            <div class="instructions">
+                <h3>How to Play</h3>
+                <div class="control-group">
+                    <strong>Desktop:</strong>
+                    <ul>
+                        <li>← → Arrow keys or Mouse to move paddle</li>
+                        <li>SPACE to launch ball / pause</li>
+                        <li>P to pause, M to mute</li>
+                    </ul>
+                </div>
+                <div class="control-group">
+                    <strong>Mobile:</strong>
+                    <ul>
+                        <li>Drag paddle or use on-screen buttons</li>
+                        <li>Tap to launch ball</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="difficulty-selector">
+                <label for="difficulty">Difficulty:</label>
+                <select id="difficulty" aria-label="Select difficulty level">
+                    <option value="easy">Easy</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+            
+            <button id="startBtn" class="btn btn-primary" aria-label="Start game">
+                START GAME
+            </button>
+            
+            <button id="soundToggleStart" class="btn btn-secondary" aria-label="Toggle sound">
+                🔊 SOUND ON
+            </button>
+        </div>
+    </div>
+    
+    <!-- Game Screen -->
+    <div id="gameScreen" class="screen">
+        <div class="game-container">
+            <header class="game-header">
+                <div class="header-left">
+                    <h2>BRICK BREAKER</h2>
+                </div>
+                <div class="header-right">
+                    <button id="pauseBtn" class="btn btn-small" aria-label="Pause game">⏸ PAUSE</button>
+                    <button id="soundToggleGame" class="btn btn-small" aria-label="Toggle sound">🔊</button>
+                </div>
+            </header>
+            
+            <!-- HUD - Score and Stats -->
+            <div class="hud">
+                <div class="hud-item">
+                    <span class="hud-label">SCORE</span>
+                    <span id="score" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">HIGH SCORE</span>
+                    <span id="highScore" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">LEVEL</span>
+                    <span id="level" class="hud-value">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">LIVES</span>
+                    <span id="lives" class="hud-value">❤️❤️❤️</span>
+                </div>
+            </div>
+            
+            <!-- Canvas Container -->
+            <div class="canvas-wrapper">
+                <canvas id="gameCanvas" aria-label="Game canvas"></canvas>
+            </div>
+            
+            <!-- Mobile Touch Controls -->
+            <div id="mobileControls" class="mobile-controls">
+                <button id="leftBtn" class="control-btn" aria-label="Move paddle left">◀</button>
+                <button id="launchBtn" class="control-btn control-btn-center" aria-label="Launch ball">🚀</button>
+                <button id="rightBtn" class="control-btn" aria-label="Move paddle right">▶</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pause Screen -->
+    <div id="pauseScreen" class="screen overlay">
+        <div class="screen-content">
+            <h2>PAUSED</h2>
+            <button id="resumeBtn" class="btn btn-primary" aria-label="Resume game">RESUME</button>
+            <button id="restartBtn" class="btn btn-secondary" aria-label="Restart game">RESTART</button>
+            <button id="quitBtn" class="btn btn-secondary" aria-label="Quit to menu">QUIT TO MENU</button>
+        </div>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="screen overlay">
+        <div class="screen-content">
+            <h2 class="game-over-title">GAME OVER</h2>
+            <div class="final-stats">
+                <p class="stat-line">Final Score: <span id="finalScore" class="stat-value">0</span></p>
+                <p class="stat-line">High Score: <span id="finalHighScore" class="stat-value">0</span></p>
+                <p class="stat-line">Level Reached: <span id="finalLevel" class="stat-value">1</span></p>
+            </div>
+            <div id="newHighScore" class="new-high-score hidden">
+                🎉 NEW HIGH SCORE! 🎉
+            </div>
+            <button id="playAgainBtn" class="btn btn-primary" aria-label="Play again">PLAY AGAIN</button>
+            <button id="menuBtn" class="btn btn-secondary" aria-label="Return to menu">MAIN MENU</button>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
